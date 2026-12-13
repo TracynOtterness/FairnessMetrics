@@ -96,10 +96,21 @@ Open [http://localhost:5000](http://localhost:5000)
 ### Using UV (Dev Mode)
 
 ```bash
-uv run python run.py
+uv run python run.py              # production-style (debug off)
+FLASK_DEBUG=1 uv run python run.py  # auto-reload + debugger for local development
 ```
 
 Requires Python ≥ 3.11 and [uv](https://github.com/astral-sh/uv).
+
+### Tests and linting
+
+```bash
+uv sync --extra dev
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+CI runs the same checks on every push and pull request.
 
 ---
 
@@ -134,7 +145,9 @@ FairnessMetrics/
 │               ├── confusionMatrix.js # Three-panel confusion matrix renderer
 │               └── impossibility.js  # Fairness metric comparison bar chart
 ├── scripts/
+│   ├── calculate_empirical.py  # Rebuild app/compas_empirical.json from ProPublica's CSVs
 │   └── fit_compas.py           # Utility: fit Gaussian params to COMPAS recidivism data
+├── tests/                      # pytest suite for the math engine and API
 ├── doc/
 │   └── implementation_plan.md  # Design notes from development
 ├── Dockerfile
@@ -157,3 +170,9 @@ The **Impossibility Theorem of Fairness** (independently proven by Chouldechova 
 > 💡 **Try it**: set both populations to identical distributions, then change only the prevalence sliders. Watch the Fairness Metric Comparison panel show growing disparities even though the underlying risk-score model is the same for both groups.
 
 The `scripts/fit_compas.py` utility demonstrates this concretely by fitting Gaussian parameters to the publicly reported FPR/FNR figures from the COMPAS recidivism study (ProPublica, 2016).
+
+To rebuild the empirical COMPAS histograms used by the **Load COMPAS** buttons, clone [propublica/compas-analysis](https://github.com/propublica/compas-analysis) and run:
+
+```bash
+uv run python scripts/calculate_empirical.py path/to/compas-analysis
+```

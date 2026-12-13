@@ -58,7 +58,7 @@ body {
 /* Main Layout */
 .main-container {
     display: grid;
-    grid-template-columns: 350px 1fr;
+    grid-template-columns: 350px minmax(0, 1fr);
     gap: 2rem;
     padding: 2rem;
     max-width: 1600px;
@@ -242,6 +242,7 @@ details summary:hover {
 
 /* Visualization Area */
 .visualization-area {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -279,7 +280,8 @@ canvas {
 .legend {
     display: flex;
     justify-content: center;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
     margin-top: 1rem;
     font-size: 0.85rem;
     color: var(--text-secondary);
@@ -378,7 +380,7 @@ canvas {
 
 .metrics-display {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
     font-size: 0.85rem;
 }
@@ -386,14 +388,34 @@ canvas {
 .metric-item {
     display: flex;
     justify-content: space-between;
-    padding: 0.5rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
     background: rgba(255, 255, 255, 0.03);
     border-radius: 4px;
 }
 
+.metric-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+    font-weight: 600;
+}
+
+.metric-sub {
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.metric-item strong {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 /* Impossibility Visualization */
 .impossibility-container {
-    height: 300px;
     background: rgba(0, 0, 0, 0.2);
     border-radius: 8px;
     margin-top: 1rem;
@@ -426,31 +448,76 @@ canvas {
 }
 
 /* Responsive */
+@media (max-width: 1400px) {
+    /* Intermediate breakpoint: wrap confusion matrices as space allows */
+    .confusion-matrices-row {
+        grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    }
+}
+
 @media (max-width: 1024px) {
     .main-container {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
-    
+
     .control-panel {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
         gap: 1.5rem;
     }
-    
+
     .control-section {
         border-bottom: none;
         padding-bottom: 0;
     }
-    
-    .confusion-matrices-row {
-        grid-template-columns: 1fr; /* Stack on tablet/mobile */
-    }
 }
 
-@media (max-width: 1400px) {
-    /* Intermediate breakpoint for 3 columns */
+@media (max-width: 640px) {
+    .header {
+        position: static;
+        padding: 1rem;
+    }
+
+    .header h1 {
+        font-size: 1.25rem;
+    }
+
+    .main-container {
+        padding: 1rem;
+        gap: 1rem;
+    }
+
+    .control-panel,
+    .viz-card {
+        padding: 1rem;
+        border-radius: 12px;
+    }
+
+    /* Show the charts first on phones; controls follow below */
+    .visualization-area {
+        order: -1;
+        gap: 1rem;
+    }
+
+    .canvas-container {
+        height: 240px;
+    }
+
     .confusion-matrices-row {
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1rem;
+    }
+
+    .matrix-cell {
+        padding: 0.5rem;
+        min-height: 70px;
+    }
+
+    .impossibility-container {
+        padding: 0.75rem;
+    }
+
+    .footer {
+        padding: 1.5rem 1rem;
     }
 }
 
