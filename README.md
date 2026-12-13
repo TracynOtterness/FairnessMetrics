@@ -1,5 +1,7 @@
 # Fairness Metrics Visualizer
 
+**▶ [Try the live demo](https://tracynotterness.github.io/FairnessMetrics/)** (runs entirely in your browser, nothing to install)
+
 An interactive educational tool for exploring the **Impossibility Theorem of Fairness** (Chouldechova, Kleinberg) — the mathematical proof that when two populations have different base rates (prevalence), it is impossible to simultaneously equalize all fairness metrics (PPV, NPV, FPR, FNR) across them.
 
 ---
@@ -83,6 +85,16 @@ The Flask backend exposes three endpoints:
 
 ---
 
+## Live Demo (GitHub Pages)
+
+The demo at **https://tracynotterness.github.io/FairnessMetrics/** is a static build of the same page. All metrics and the threshold optimizer run in the browser through `app/static/js/fairnessEngine.js`, a JavaScript port of `app/math_engine.py`, so no Python server is needed.
+
+- `tests/test_js_parity.py` runs both engines on hundreds of random inputs (Gaussian and both COMPAS presets) and fails if they disagree beyond 1e-9. It needs Node.js on the `PATH`.
+- `.github/workflows/pages.yml` runs those tests and then publishes the site on every push to `master`.
+- To preview the static build locally: `./scripts/build_static_site.sh && python -m http.server -d _site`.
+
+The Flask app serves the same page, so `/api/calculate` and `/api/optimize` remain available for programmatic use.
+
 ## Running Locally
 
 ### Using Docker (Recommended)
@@ -122,18 +134,23 @@ FairnessMetrics/
 ├── app/
 │   ├── math_engine.py          # Core math: rates, predictive values, confusion matrices, optimizer
 │   ├── routes.py               # Flask blueprints and API endpoints
+│   ├── static/data/compas_empirical.json  # COMPAS score histograms (shared by Python and JS)
 │   ├── templates/
 │   │   └── index.html          # Single-page application shell
 │   └── static/
 │       ├── css/style.css       # Glassmorphism dark-mode styles
 │       └── js/
-│           ├── main.js         # App entry point, orchestrates fetch + render cycle
+│           ├── fairnessEngine.js # Browser port of math_engine.py (powers the UI and the live demo)
+│           ├── main.js         # App entry point, orchestrates compute + render cycle
 │           ├── controls.js     # Slider/input management, threshold lock, optimizer trigger
 │           └── visualizations/
 │               ├── bellCurves.js      # Canvas bell-curve renderer with legend toggles
 │               ├── confusionMatrix.js # Three-panel confusion matrix renderer
 │               └── impossibility.js  # Fairness metric comparison bar chart
+├── tests/
+│   └── test_js_parity.py       # JS engine vs. Python engine parity checks
 ├── scripts/
+│   ├── build_static_site.sh    # Builds the GitHub Pages site into _site/
 │   └── fit_compas.py           # Utility: fit Gaussian params to COMPAS recidivism data
 ├── doc/
 │   └── implementation_plan.md  # Design notes from development

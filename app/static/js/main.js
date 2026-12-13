@@ -17,15 +17,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const impossibilityViz = new ImpossibilityViz("impossibility-viz");
 
   // Main Update Function
-  async function updateDashboard(params) {
+  // All metrics are computed in the browser by FairnessEngine (a port of
+  // app/math_engine.py), so the page also works as a static site.
+  function updateDashboard(params) {
     try {
-      // Construct query string
-      const queryString = new URLSearchParams(params).toString();
-
-      const response = await fetch(`/api/calculate?${queryString}`);
-      if (!response.ok) throw new Error("Calculation failed");
-
-      const data = await response.json();
+      const data = FairnessEngine.computeAllMetrics(params);
 
       // Update all visualizations
       bellCurveViz.update(data);
@@ -42,6 +38,8 @@ document.addEventListener("DOMContentLoaded", () => {
     requestAnimationFrame(() => updateDashboard(params));
   });
 
-  // Initial Load
-  controls.triggerUpdate();
+  // Initial Load (COMPAS data is needed before the case-study presets work)
+  FairnessEngine.loadEmpiricalData()
+    .catch((error) => console.error("Error loading COMPAS data:", error))
+    .finally(() => controls.triggerUpdate());
 });
