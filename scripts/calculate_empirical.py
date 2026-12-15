@@ -62,7 +62,7 @@ def get_empirical_data(filepath, score_col, recid_col):
 def main():
     parser = argparse.ArgumentParser(
         description=(
-            "Build app/compas_empirical.json from ProPublica's COMPAS data "
+            "Build app/static/data/compas_empirical.json from ProPublica's COMPAS data "
             "(https://github.com/propublica/compas-analysis)."
         )
     )
@@ -76,8 +76,12 @@ def main():
         "-o",
         "--output",
         type=Path,
-        default=Path(__file__).resolve().parent.parent / "app" / "compas_empirical.json",
-        help="Where to write the JSON (default: app/compas_empirical.json)",
+        default=Path(__file__).resolve().parent.parent
+        / "app"
+        / "static"
+        / "data"
+        / "compas_empirical.json",
+        help="Where to write the JSON (default: app/static/data/compas_empirical.json)",
     )
     args = parser.parse_args()
 

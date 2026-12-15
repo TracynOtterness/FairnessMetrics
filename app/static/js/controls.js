@@ -174,15 +174,9 @@ class Controls {
       this.btnOptimize.textContent = "Optimizing...";
       this.btnOptimize.disabled = true;
 
-      const response = await fetch("/api/optimize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) throw new Error("Optimization failed");
-
-      const result = await response.json();
+      // Let the button repaint before the grid search runs.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const result = FairnessEngine.optimizeThresholds(payload);
 
       // 4. Update Thresholds
       // Update input values

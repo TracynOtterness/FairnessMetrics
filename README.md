@@ -4,7 +4,7 @@
 
 ![Demo: loading COMPAS, sweeping the threshold, and optimizing for equal false positive rates](doc/images/demo.gif)
 
-**Live demo:** _coming soon_ <!-- TODO: replace with the hosted URL -->
+**▶ [Try the live demo](https://tracynotterness.github.io/FairnessMetrics/)** (runs in your browser, nothing to install)
 · [Run it locally](#run-it-locally) in one command
 
 ---
@@ -91,7 +91,7 @@ using a vectorized NumPy grid search over every threshold from 0 to 100 in 0.5 s
 
 ## About the COMPAS data
 
-The COMPAS presets come from ProPublica's public [`compas-analysis`](https://github.com/propublica/compas-analysis) dataset (`compas-scores-two-years.csv` and its violent counterpart), filtered the same way ProPublica did. COMPAS gives each defendant a decile score from 1 to 10; the tool maps deciles onto the 0–100 axis and smooths them into a curve, so the default threshold of 40 roughly matches ProPublica's "medium or high risk" cutoff (decile 5 and up). `scripts/calculate_empirical.py` regenerates `app/compas_empirical.json` from the raw CSVs.
+The COMPAS presets come from ProPublica's public [`compas-analysis`](https://github.com/propublica/compas-analysis) dataset (`compas-scores-two-years.csv` and its violent counterpart), filtered the same way ProPublica did. COMPAS gives each defendant a decile score from 1 to 10; the tool maps deciles onto the 0–100 axis and smooths them into a curve, so the default threshold of 40 roughly matches ProPublica's "medium or high risk" cutoff (decile 5 and up). `scripts/calculate_empirical.py` regenerates `app/static/data/compas_empirical.json` from the raw CSVs.
 
 The figures above are computed from that smoothed curve and the groups' base rates. They land within about a point of ProPublica's published numbers (44.9% vs 23.5% false positive rate; 28.0% vs 47.7% false negative rate), not on them exactly.
 
@@ -124,6 +124,14 @@ uv run ruff check . && uv run ruff format --check .
 
 CI runs the same checks on every push and pull request.
 
+### How the live demo works
+
+The [live demo](https://tracynotterness.github.io/FairnessMetrics/) is a static build of the same page, hosted on GitHub Pages. All metrics and the threshold optimizer run in the browser through `app/static/js/fairnessEngine.js`, a JavaScript port of `app/math_engine.py`, so no Python server is needed. The Flask app serves the same page and keeps the API below for programmatic use.
+
+- `tests/test_js_parity.py` runs both engines on hundreds of random inputs (Gaussian and both COMPAS presets) and fails if they disagree by more than 1e-9. It needs Node.js on the `PATH` and is skipped otherwise.
+- `.github/workflows/pages.yml` runs the tests and publishes the site on every push to `master`.
+- Preview the static build locally: `./scripts/build_static_site.sh && python -m http.server -d _site`.
+
 ---
 
 ### API
@@ -149,11 +157,12 @@ FairnessMetrics/
 ├── app/
 │   ├── math_engine.py
 │   ├── routes.py
-│   ├── compas_empirical.json
 │   ├── templates/index.html
-│   └── static/                 # CSS, controls, and Canvas visualizations
-├── scripts/                    # Rebuild the COMPAS data and fit Gaussian approximations
-├── tests/                      # pytest suite for the math engine and API
+│   └── static/
+│       ├── data/compas_empirical.json  # COMPAS histograms (shared by Python and JS)
+│       └── js/fairnessEngine.js        # Browser port of math_engine.py (powers the live demo)
+├── scripts/                    # Rebuild the COMPAS data, fit Gaussians, build the static site
+├── tests/                      # pytest suite: math engine, API, and JS/Python parity
 ├── doc/                        # Design notes and README images
 ├── Dockerfile
 ├── docker-compose.yml

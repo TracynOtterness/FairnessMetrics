@@ -18,7 +18,7 @@ EMPIRICAL_DATA = None
 def load_empirical_data():
     global EMPIRICAL_DATA
     if EMPIRICAL_DATA is None:
-        path = os.path.join(os.path.dirname(__file__), "compas_empirical.json")
+        path = os.path.join(os.path.dirname(__file__), "static", "data", "compas_empirical.json")
         with open(path) as f:
             EMPIRICAL_DATA = json.load(f)
     return EMPIRICAL_DATA
