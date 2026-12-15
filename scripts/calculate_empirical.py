@@ -1,5 +1,9 @@
+"""Compute empirical COMPAS score histograms used by the "Load COMPAS" case studies."""
+
+import argparse
 import csv
 import json
+from pathlib import Path
 
 
 def get_empirical_data(filepath, score_col, recid_col):
@@ -55,17 +59,47 @@ def get_empirical_data(filepath, score_col, recid_col):
     return stats
 
 
-general = get_empirical_data(
-    "/home/tottern/Projects/compas-analysis/compas-scores-two-years.csv",
-    "decile_score",
-    "two_year_recid",
-)
-violent = get_empirical_data(
-    "/home/tottern/Projects/compas-analysis/compas-scores-two-years-violent.csv",
-    "v_decile_score",
-    "two_year_recid",
-)
+def main():
+    parser = argparse.ArgumentParser(
+        description=(
+            "Build app/static/data/compas_empirical.json from ProPublica's COMPAS data "
+            "(https://github.com/propublica/compas-analysis)."
+        )
+    )
+    parser.add_argument(
+        "data_dir",
+        type=Path,
+        help="Directory containing compas-scores-two-years.csv and "
+        "compas-scores-two-years-violent.csv",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent
+        / "app"
+        / "static"
+        / "data"
+        / "compas_empirical.json",
+        help="Where to write the JSON (default: app/static/data/compas_empirical.json)",
+    )
+    args = parser.parse_args()
 
-with open("/home/tottern/Projects/FairnessMetrics/compas_empirical.json", "w") as f:
-    json.dump({"general": general, "violent": violent}, f, indent=2)
-print("Done")
+    general = get_empirical_data(
+        args.data_dir / "compas-scores-two-years.csv",
+        "decile_score",
+        "two_year_recid",
+    )
+    violent = get_empirical_data(
+        args.data_dir / "compas-scores-two-years-violent.csv",
+        "v_decile_score",
+        "two_year_recid",
+    )
+
+    with open(args.output, "w") as f:
+        json.dump({"general": general, "violent": violent}, f, indent=2)
+    print(f"Wrote {args.output}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,7 @@
 """Flask routes for the Fairness Metrics Visualizer."""
 
-from flask import Blueprint, render_template, request, jsonify
+from flask import Blueprint, jsonify, render_template, request
+
 from app.math_engine import compute_all_metrics, optimize_thresholds
 
 main_bp = Blueprint("main", __name__)

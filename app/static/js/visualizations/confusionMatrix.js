@@ -96,27 +96,21 @@ class ConfusionMatrixViz {
     });
 
     // Render Metrics (PPV, NPV)
-    metricsContainer.innerHTML = `
+    const pct = (v) => `${(v * 100).toFixed(1)}%`;
+    const metrics = [
+      ["PPV", "precision", popData.predictive_values.ppv],
+      ["NPV", "neg. precision", popData.predictive_values.npv],
+      ["FPR", "false alarms", popData.rates.fpr],
+      ["FNR", "miss rate", popData.rates.fnr],
+    ];
+    metricsContainer.innerHTML = metrics
+      .map(
+        ([name, sub, value]) => `
             <div class="metric-item">
-                <span>PPV (Precision):</span>
-                <strong>${(popData.predictive_values.ppv * 100).toFixed(
-                  1
-                )}%</strong>
-            </div>
-            <div class="metric-item">
-                <span>NPV:</span>
-                <strong>${(popData.predictive_values.npv * 100).toFixed(
-                  1
-                )}%</strong>
-            </div>
-            <div class="metric-item">
-                <span>FPR (Fallout):</span>
-                <strong>${(popData.rates.fpr * 100).toFixed(1)}%</strong>
-            </div>
-            <div class="metric-item">
-                <span>FNR (Miss Rate):</span>
-                <strong>${(popData.rates.fnr * 100).toFixed(1)}%</strong>
-            </div>
-        `;
+                <span class="metric-name">${name}<span class="metric-sub" title="${sub}">${sub}</span></span>
+                <strong>${pct(value)}</strong>
+            </div>`
+      )
+      .join("");
   }
 }

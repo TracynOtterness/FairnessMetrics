@@ -1,166 +1,182 @@
 # Fairness Metrics Visualizer
 
-**▶ [Try the live demo](https://tracynotterness.github.io/FairnessMetrics/)** (runs entirely in your browser, nothing to install)
+**An interactive tool that shows why no risk score can be "fair" by every definition at once, using the real COMPAS recidivism data.**
 
-An interactive educational tool for exploring the **Impossibility Theorem of Fairness** (Chouldechova, Kleinberg) — the mathematical proof that when two populations have different base rates (prevalence), it is impossible to simultaneously equalize all fairness metrics (PPV, NPV, FPR, FNR) across them.
+![Demo: loading COMPAS, sweeping the threshold, and optimizing for equal false positive rates](doc/images/demo.gif)
 
----
-
-## Overview
-
-The tool models two populations (A and B) as overlapping Gaussian risk-score distributions. You can interactively adjust thresholds, prevalences, and distribution shapes, then watch all fairness metrics and visualizations update in real time. An optimization engine can also find the cost-minimizing threshold(s) for a user-defined weighting of false-positive vs. false-negative errors.
+**▶ [Try the live demo](https://tracynotterness.github.io/FairnessMetrics/)** (runs in your browser, nothing to install)
+· [Run it locally](#run-it-locally) in one command
 
 ---
 
-## Features
+## COMPAS in 30 seconds
 
-### Interactive Controls (Sidebar)
+COMPAS is a commercial risk score used in U.S. courts to predict whether a defendant will reoffend. In 2016, [ProPublica](https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing) analyzed scores for about 7,000 defendants in Broward County, Florida, and found a striking gap.
 
-| Control | Description |
-|---|---|
-| **Classification Thresholds** | Independent sliders for Population A and B (range 0–100, step 0.5). Clicking a displayed value opens an inline number editor for precise input. |
-| **Lock Thresholds** | Checkbox that synchronizes both sliders — moving one automatically moves the other. |
-| **Prevalence** | Per-population slider (0.01–0.99) controlling the base rate of truly positive cases. |
-| **Distribution Parameters** | Collapsible section per population exposing μ (mean) and σ (std dev) sliders for both the positive and negative sub-distributions. |
+Click **Load COMPAS (General)** in this tool and you get the same picture from ProPublica's own data:
 
-### Threshold Optimizer
-
-A one-click **Optimize Thresholds** button finds the thresholds that minimize a weighted cost function across both populations:
-
-```
-Cost = (fp_weight × total_FP) + (fn_weight × total_FN)
-```
-
-- **False Positive Cost** slider (0.1–10.0) — weight the cost of a false alarm.
-- **False Negative Cost** slider (0.1–10.0) — weight the cost of a missed positive.
-- **Enforce Equal Thresholds** checkbox — when checked, constrains both populations to share a single threshold (a common regulatory requirement); when unchecked, allows independent per-population thresholds.
-
-The optimizer uses a vectorized NumPy/SciPy grid search over the full threshold space (0–100 at 0.5 steps), making it both accurate and fast.
-
-### Risk Score Distributions (Bell Curves)
-
-A Canvas-rendered chart showing all four overlapping normal distributions simultaneously:
-
-- **Pop A – Positive** (blue) · **Pop A – Negative** (cyan)
-- **Pop B – Positive** (pink) · **Pop B – Negative** (orange)
-
-Each curve is **scaled by its sub-population weight** (prevalence or 1 − prevalence) so relative areas reflect actual group sizes. Threshold lines are drawn directly on the chart — a single white line when thresholds are equal, or two colored lines (matching each population's color) when they differ.
-
-**Legend toggles** — clicking any legend item shows/hides that curve without losing the current data.
-
-### Confusion Matrices
-
-Three side-by-side confusion matrix panels, each scaled to a hypothetical population of 1,000:
-
-| Panel | Content |
-|---|---|
-| **Population A** | TP, FP, TN, FN counts + TPR, FPR, TNR, FNR, PPV, NPV |
-| **Population B** | Same metrics for Population B |
-| **Overall (Combined)** | Aggregate counts and derived overall rates/predictive values |
-
-### Fairness Metric Comparison (Impossibility Theorem Visualization)
-
-A bar-chart panel showing the **absolute difference** between the two populations for each of the six key metrics:
-
-- PPV (Positive Predictive Value)
-- NPV (Negative Predictive Value)
-- FPR (False Positive Rate)
-- FNR (False Negative Rate)
-- TPR (True Positive Rate / Sensitivity)
-- TNR (True Negative Rate / Specificity)
-
-When prevalence differs, you can observe directly how minimizing one disparity forces others to grow — a live demonstration of the Impossibility Theorem.
-
----
-
-## API Endpoints
-
-The Flask backend exposes three endpoints:
-
-| Method | Path | Description |
+| Among defendants who... | Black defendants | White defendants |
 |---|---|---|
-| `GET` | `/api/calculate` | Computes all metrics for both populations. Accepts distribution parameters and thresholds as query-string arguments. |
-| `POST` | `/api/optimize` | Finds cost-minimizing thresholds. Accepts a JSON body with distribution params plus `fp_weight`, `fn_weight`, and `constraint_equal`. |
-| `GET` | `/api/health` | Health check, returns `{"status": "healthy"}`. |
+| **did not** reoffend, share wrongly flagged high risk (false positive rate) | **45.7%** | **24.8%** |
+| **did** reoffend, share wrongly rated low risk (false negative rate) | 28.0% | 47.0% |
+| were flagged high risk, share who actually reoffended (precision / PPV) | **62.1%** | **57.7%** |
+
+So the score is *biased*: Black defendants who never reoffended were flagged almost twice as often.
+
+But the score is also *fair*: a "high risk" label means about the same thing for both groups (62% vs 58% went on to reoffend). That was the core of the vendor's rebuttal.
+
+**Both statements are true at the same time, and they have to be.** The two groups reoffend at different base rates in this data (51% vs 39%). When base rates differ, it is mathematically impossible for any imperfect score to have equal precision *and* equal error rates across groups ([Chouldechova 2017](#references); [Kleinberg, Mullainathan & Raghavan 2016](#references)). Fix one, and the other breaks.
+
+This tool lets you watch that happen.
+
+![COMPAS general recidivism loaded at a shared threshold](doc/images/compas-general.png)
+
+### Try to fix it
+
+Turn **FPR Parity** up to 10, uncheck **Enforce Equal Thresholds**, and click **Optimize Thresholds**. The optimizer picks a separate cutoff for each group so the false positive rates match at 32.9%. The precision gap promptly widens from 4.4 to 11.2 points (65.5% vs 54.3%).
+
+![After optimizing for FPR parity: false positive rates match, precision diverges](doc/images/compas-fpr-parity.png)
+
+There is no setting that zeroes every bar. That is the point.
 
 ---
 
-## Live Demo (GitHub Pages)
+## How to use it
 
-The demo at **https://tracynotterness.github.io/FairnessMetrics/** is a static build of the same page. All metrics and the threshold optimizer run in the browser through `app/static/js/fairnessEngine.js`, a JavaScript port of `app/math_engine.py`, so no Python server is needed.
+### The fairness sliders
 
-- `tests/test_js_parity.py` runs both engines on hundreds of random inputs (Gaussian and both COMPAS presets) and fails if they disagree beyond 1e-9. It needs Node.js on the `PATH`.
-- `.github/workflows/pages.yml` runs those tests and then publishes the site on every push to `master`.
-- To preview the static build locally: `./scripts/build_static_site.sh && python -m http.server -d _site`.
+The **Optimization** panel finds the threshold(s) that minimize a cost you define. That cost has two parts.
 
-The Flask app serves the same page, so `/api/calculate` and `/api/optimize` remain available for programmatic use.
+**Error costs** say how much you care about each kind of mistake overall:
 
-## Running Locally
+| Slider | What it means |
+|---|---|
+| **False Positive Cost** (0.1–10) | Price of flagging someone who would not have reoffended (a false alarm). |
+| **False Negative Cost** (0.1–10) | Price of clearing someone who did reoffend (a miss). |
 
-### Using Docker (Recommended)
+**Equity penalties** say how much you care about each group-fairness definition. Each one adds a penalty proportional to the gap between the groups:
+
+| Slider | Fairness definition it pushes toward |
+|---|---|
+| **FPR Parity** (0–10) | Equal false positive rates: innocent people in each group are flagged equally often. ProPublica's criterion. |
+| **FNR Parity** (0–10) | Equal false negative rates: people who will reoffend are missed equally often. |
+| **PPV Parity** (0–10) | Equal precision ("calibration"): a high-risk label means the same thing in each group. The vendor's criterion. |
+| **NPV Parity** (0–10) | Equal negative predictive value: a low-risk label means the same thing in each group. |
+
+The optimizer minimizes:
+
+```
+cost = fp_cost × overall_FPR + fn_cost × overall_FNR
+     + w_fpr × |FPR_A − FPR_B| + w_fnr × |FNR_A − FNR_B|
+     + w_ppv × |PPV_A − PPV_B| + w_npv × |NPV_A − NPV_B|
+```
+
+using a vectorized NumPy grid search over every threshold from 0 to 100 in 0.5 steps (or every pair of thresholds, if **Enforce Equal Thresholds** is off). Turn up more than one parity slider and you can see the tension directly: the optimizer has to choose which gap to leave open.
+
+### Other controls
+
+- **Case Studies** loads the COMPAS general or violent recidivism data, or resets to a synthetic two-Gaussian model you can shape freely.
+- **Classification Threshold** sets the score cutoff for each group by hand. **Lock Thresholds** keeps them equal.
+- **Prevalence** and **Distribution Parameters** (synthetic mode only) set each group's base rate and the mean and spread of its risk scores.
+
+### Reading the panels
+
+- **Risk Score Distributions**: the score distribution of people who did and did not reoffend in each group, scaled by group size, with the threshold drawn on top. Click a legend item to hide that curve.
+- **Confusion matrices**: true and false positives and negatives for each group and overall, scaled to 1,000 people per group, plus TPR, FPR, FNR, PPV and NPV.
+- **Fairness Metric Comparison**: each metric side by side for both groups, with the gap. This is the impossibility theorem as a bar chart.
+
+> **Try this first:** in synthetic mode, give both groups identical distributions and change only the prevalence sliders. The model is the same for everyone, yet the gaps appear anyway.
+
+---
+
+## About the COMPAS data
+
+The COMPAS presets come from ProPublica's public [`compas-analysis`](https://github.com/propublica/compas-analysis) dataset (`compas-scores-two-years.csv` and its violent counterpart), filtered the same way ProPublica did. COMPAS gives each defendant a decile score from 1 to 10; the tool maps deciles onto the 0–100 axis and smooths them into a curve, so the default threshold of 40 roughly matches ProPublica's "medium or high risk" cutoff (decile 5 and up). `scripts/calculate_empirical.py` regenerates `app/static/data/compas_empirical.json` from the raw CSVs.
+
+The figures above are computed from that smoothed curve and the groups' base rates. They land within about a point of ProPublica's published numbers (44.9% vs 23.5% false positive rate; 28.0% vs 47.7% false negative rate), not on them exactly.
+
+---
+
+## Run it locally
+
+With Docker:
 
 ```bash
 docker-compose up --build
 ```
 
-Open [http://localhost:5000](http://localhost:5000)
-
-### Using UV (Dev Mode)
+Or with [uv](https://github.com/astral-sh/uv) (Python 3.11+):
 
 ```bash
-uv run python run.py
+uv run python run.py              # production-style (debug off)
+FLASK_DEBUG=1 uv run python run.py  # auto-reload + debugger for local development
 ```
 
-Requires Python ≥ 3.11 and [uv](https://github.com/astral-sh/uv).
+Then open <http://localhost:5000>.
+
+### Tests and linting
+
+```bash
+uv sync --extra dev
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+CI runs the same checks on every push and pull request.
+
+### How the live demo works
+
+The [live demo](https://tracynotterness.github.io/FairnessMetrics/) is a static build of the same page, hosted on GitHub Pages. All metrics and the threshold optimizer run in the browser through `app/static/js/fairnessEngine.js`, a JavaScript port of `app/math_engine.py`, so no Python server is needed. The Flask app serves the same page and keeps the API below for programmatic use.
+
+- `tests/test_js_parity.py` runs both engines on hundreds of random inputs (Gaussian and both COMPAS presets) and fails if they disagree by more than 1e-9. It needs Node.js on the `PATH` and is skipped otherwise.
+- `.github/workflows/pages.yml` runs the tests and publishes the site on every push to `master`.
+- Preview the static build locally: `./scripts/build_static_site.sh && python -m http.server -d _site`.
 
 ---
 
-## Tech Stack
+### API
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/calculate` | All metrics for both groups, given distribution parameters and thresholds as query parameters. |
+| `POST` | `/api/optimize` | Cost-minimizing thresholds, given distribution parameters plus `fp_weight`, `fn_weight`, `w_fpr`, `w_fnr`, `w_ppv`, `w_npv` and `constraint_equal` as JSON. |
+| `GET` | `/api/health` | Returns `{"status": "healthy"}`. |
+
+### Tech stack
 
 | Layer | Technologies |
 |---|---|
 | **Backend** | Python ≥ 3.11, Flask ≥ 3.0, NumPy ≥ 1.26, SciPy ≥ 1.11 |
-| **Frontend** | HTML5, Vanilla CSS (glassmorphism dark theme), Vanilla JavaScript, Canvas API |
+| **Frontend** | HTML5, Vanilla CSS, Vanilla JavaScript, Canvas API |
 | **Package Manager** | [uv](https://github.com/astral-sh/uv) |
 | **Linting / Formatting** | [Ruff](https://docs.astral.sh/ruff/) |
 | **Containerization** | Docker + Docker Compose |
 
----
-
-## Project Structure
-
 ```
 FairnessMetrics/
 ├── app/
-│   ├── math_engine.py          # Core math: rates, predictive values, confusion matrices, optimizer
-│   ├── routes.py               # Flask blueprints and API endpoints
-│   ├── static/data/compas_empirical.json  # COMPAS score histograms (shared by Python and JS)
-│   ├── templates/
-│   │   └── index.html          # Single-page application shell
+│   ├── math_engine.py
+│   ├── routes.py
+│   ├── templates/index.html
 │   └── static/
-│       ├── css/style.css       # Glassmorphism dark-mode styles
-│       └── js/
-│           ├── fairnessEngine.js # Browser port of math_engine.py (powers the UI and the live demo)
-│           ├── main.js         # App entry point, orchestrates compute + render cycle
-│           ├── controls.js     # Slider/input management, threshold lock, optimizer trigger
-│           └── visualizations/
-│               ├── bellCurves.js      # Canvas bell-curve renderer with legend toggles
-│               ├── confusionMatrix.js # Three-panel confusion matrix renderer
-│               └── impossibility.js  # Fairness metric comparison bar chart
-├── tests/
-│   └── test_js_parity.py       # JS engine vs. Python engine parity checks
-├── scripts/
-│   ├── build_static_site.sh    # Builds the GitHub Pages site into _site/
-│   └── fit_compas.py           # Utility: fit Gaussian params to COMPAS recidivism data
-├── doc/
-│   └── implementation_plan.md  # Design notes from development
+│       ├── data/compas_empirical.json  # COMPAS histograms (shared by Python and JS)
+│       └── js/fairnessEngine.js        # Browser port of math_engine.py (powers the live demo)
+├── scripts/                    # Rebuild the COMPAS data, fit Gaussians, build the static site
+├── tests/                      # pytest suite: math engine, API, and JS/Python parity
+├── doc/                        # Design notes and README images
 ├── Dockerfile
 ├── docker-compose.yml
 ├── pyproject.toml
-└── run.py                      # Dev server entry point
+└── run.py
 ```
 
 ---
+
+## References
+
+- Angwin, J., Larson, J., Mattu, S., & Kirchner, L. (2016). [Machine Bias](https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing). *ProPublica*. Methodology: [How We Analyzed the COMPAS Recidivism Algorithm](https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm). Data: [propublica/compas-analysis](https://github.com/propublica/compas-analysis).
+- Chouldechova, A. (2017). Fair prediction with disparate impact: A study of bias in recidivism prediction instruments. *Big Data*, 5(2), 153–163. [arXiv:1610.07524](https://arxiv.org/abs/1610.07524).
+- Kleinberg, J., Mullainathan, S., & Raghavan, M. (2017). Inherent trade-offs in the fair determination of risk scores. *Proceedings of ITCS 2017*. [arXiv:1609.05807](https://arxiv.org/abs/1609.05807).
 
 ## Educational Background
 
@@ -174,3 +190,13 @@ The **Impossibility Theorem of Fairness** (independently proven by Chouldechova 
 > 💡 **Try it**: set both populations to identical distributions, then change only the prevalence sliders. Watch the Fairness Metric Comparison panel show growing disparities even though the underlying risk-score model is the same for both groups.
 
 The `scripts/fit_compas.py` utility demonstrates this concretely by fitting Gaussian parameters to the publicly reported FPR/FNR figures from the COMPAS recidivism study (ProPublica, 2016).
+
+To rebuild the empirical COMPAS histograms used by the **Load COMPAS** buttons, clone [propublica/compas-analysis](https://github.com/propublica/compas-analysis) and run:
+
+```bash
+uv run python scripts/calculate_empirical.py path/to/compas-analysis
+```
+
+## License
+
+[MIT](LICENSE) © Tracyn Otterness

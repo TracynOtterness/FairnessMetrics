@@ -64,9 +64,15 @@ class BellCurveViz {
 
   resize() {
     // Get the display size
+    // Size the backing store for the device pixel ratio so lines stay crisp
+    // on high-DPI screens, then draw in CSS pixels.
     const parent = this.canvas.parentElement;
-    this.canvas.width = parent.clientWidth;
-    this.canvas.height = parent.clientHeight;
+    const dpr = window.devicePixelRatio || 1;
+    this.width = parent.clientWidth;
+    this.height = parent.clientHeight;
+    this.canvas.width = Math.round(this.width * dpr);
+    this.canvas.height = Math.round(this.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Redraw if data exists
     if (this.lastData) {
@@ -80,9 +86,10 @@ class BellCurveViz {
    */
   update(data) {
     this.lastData = data;
-    const width = this.canvas.width;
-    const height = this.canvas.height;
-    const padding = { top: 20, right: 20, bottom: 30, left: 40 };
+    const width = this.width;
+    const height = this.height;
+    const padding = { top: 24, right: 16, bottom: 44, left: 36 };
+    this.padding = padding;
 
     // Clear canvas
     this.ctx.clearRect(0, 0, width, height);
@@ -197,38 +204,57 @@ class BellCurveViz {
 
   drawAxes(width, height, padding) {
     const ctx = this.ctx;
-    ctx.strokeStyle = this.colors.grid;
-    ctx.lineWidth = 1;
+    const plotW = width - padding.left - padding.right;
+    const plotH = height - padding.top - padding.bottom;
+    const baseY = height - padding.bottom;
 
-    // X-axis
-    ctx.beginPath();
-    ctx.moveTo(padding.left, height - padding.bottom);
-    ctx.lineTo(width - padding.right, height - padding.bottom);
-    ctx.stroke();
-
-    // Y-axis
-    ctx.beginPath();
-    ctx.moveTo(padding.left, height - padding.bottom);
-    ctx.lineTo(padding.left, padding.top);
-    ctx.stroke();
-
-    // Labels
-    ctx.fillStyle = this.colors.text;
-    ctx.font = "10px Inter";
+    // Vertical grid lines + x tick labels every 10 points (25 on narrow screens)
+    const step = plotW < 400 ? 25 : 10;
+    ctx.font = "11px Inter, system-ui, sans-serif";
     ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let val = 0; val <= 100; val += step) {
+      const x = padding.left + (val / 100) * plotW;
+      ctx.strokeStyle = this.colors.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, padding.top);
+      ctx.lineTo(x, baseY);
+      ctx.stroke();
+      ctx.fillStyle = this.colors.text;
+      ctx.fillText(val, x, baseY + 6);
+    }
 
-    // X labels (0, 50, 100)
-    [0, 50, 100].forEach((val) => {
-      const x =
-        padding.left + (val / 100) * (width - padding.left - padding.right);
-      ctx.fillText(val, x, height - 10);
-    });
+    // Axes
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    ctx.beginPath();
+    ctx.moveTo(padding.left, padding.top);
+    ctx.lineTo(padding.left, baseY);
+    ctx.lineTo(width - padding.right, baseY);
+    ctx.stroke();
+
+    // Axis titles
+    ctx.fillStyle = this.colors.text;
+    ctx.font = "12px Inter, system-ui, sans-serif";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(
+      "Risk score (higher = predicted more likely positive)",
+      padding.left + plotW / 2,
+      height - 4
+    );
+
+    ctx.save();
+    ctx.translate(14, padding.top + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textBaseline = "middle";
+    ctx.fillText("Share of population", 0, 0);
+    ctx.restore();
+    ctx.textBaseline = "alphabetic";
   }
 
   drawCurve(curveData, color, isDashed, mapX, mapY) {
     const ctx = this.ctx;
-    const height = this.canvas.height;
-    const paddingBottom = 30; // Match padding.bottom
+    const baseY = this.height - this.padding.bottom;
 
     ctx.beginPath();
     ctx.strokeStyle = color;
@@ -249,11 +275,8 @@ class BellCurveViz {
     ctx.stroke();
 
     // Fill area (opacity based on type)
-    ctx.lineTo(
-      mapX(curveData.x[curveData.x.length - 1]),
-      height - paddingBottom
-    );
-    ctx.lineTo(mapX(curveData.x[0]), height - paddingBottom);
+    ctx.lineTo(mapX(curveData.x[curveData.x.length - 1]), baseY);
+    ctx.lineTo(mapX(curveData.x[0]), baseY);
     ctx.fillStyle = color;
     ctx.globalAlpha = isDashed ? 0.2 : 0.4; // Distinct colors allow higher opacity
     ctx.fill();
@@ -273,9 +296,10 @@ class BellCurveViz {
 
     // Add label
     ctx.fillStyle = color;
-    ctx.font = "bold 12px Inter";
+    ctx.font = "bold 12px Inter, system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(label, x, padding.top - 5);
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(label, x, padding.top - 6);
   }
 
   scaleCurve(curve, scalar) {

@@ -106,6 +106,9 @@ def test_compas_general_headline_numbers():
     """The COMPAS preset reproduces ProPublica's headline disparity in the browser engine."""
     params = random_params(random.Random(0), "compas_general")
     params.update(threshold_a=40, threshold_b=40, pop_a_prevalence=0.51, pop_b_prevalence=0.39)
-    a, b = (run_js([{"fn": "computeAllMetrics", "params": params}])[0][k] for k in ("population_a", "population_b"))
+    a, b = (
+        run_js([{"fn": "computeAllMetrics", "params": params}])[0][k]
+        for k in ("population_a", "population_b")
+    )
     assert a["rates"]["fpr"] > b["rates"]["fpr"]
     assert a["rates"]["fnr"] < b["rates"]["fnr"]
