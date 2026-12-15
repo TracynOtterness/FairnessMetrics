@@ -752,6 +752,11 @@ canvas {
     margin: 0.35rem 0 0;
 }
 
+.help-note {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
 .help-body strong {
     color: var(--text-primary);
 }

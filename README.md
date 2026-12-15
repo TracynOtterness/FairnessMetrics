@@ -23,7 +23,7 @@ Click **Load COMPAS (General)** in this tool and you get the same picture from P
 
 So the score is *biased*: Black defendants who never reoffended were flagged almost twice as often.
 
-But the score is also *fair*: a "high risk" label means about the same thing for both groups (62% vs 58% went on to reoffend). That was the core of the vendor's rebuttal.
+But the score is also *calibrated*: a "high risk" label means about the same thing for both groups (62% vs 58% went on to reoffend). The vendor's rebuttal rested on this measure.
 
 **Both statements are true at the same time, and they have to be.** The two groups reoffend at different base rates in this data (51% vs 39%). When base rates differ, it is mathematically impossible for any imperfect score to have equal precision *and* equal error rates across groups ([Chouldechova 2017](#references); [Kleinberg, Mullainathan & Raghavan 2016](#references)). Fix one, and the other breaks.
 
@@ -43,7 +43,7 @@ There is no setting that zeroes every bar. That is the point.
 
 ## How to use it
 
-### The fairness sliders
+### The equity sliders
 
 The **Optimization** panel finds the threshold(s) that minimize a cost you define. That cost has two parts.
 
@@ -54,9 +54,9 @@ The **Optimization** panel finds the threshold(s) that minimize a cost you defin
 | **False Positive Cost** (0.1–10) | Price of flagging someone who would not have reoffended (a false alarm). |
 | **False Negative Cost** (0.1–10) | Price of clearing someone who did reoffend (a miss). |
 
-**Equity penalties** say how much you care about each group-fairness definition. Each one adds a penalty proportional to the gap between the groups:
+**Equity penalties** say how much you want each group-level comparison to match. Each one adds a penalty proportional to the gap between the groups:
 
-| Slider | Fairness definition it pushes toward |
+| Slider | Group comparison it pushes toward |
 |---|---|
 | **FPR Parity** (0–10) | Equal false positive rates: innocent people in each group are flagged equally often. ProPublica's criterion. |
 | **FNR Parity** (0–10) | Equal false negative rates: people who will reoffend are missed equally often. |
