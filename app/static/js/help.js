@@ -15,7 +15,8 @@
   const HELP = {
     threshold: {
       html: `
-        <p>Each person gets a risk score from 0 to 100. Anyone scoring <strong>above</strong> the threshold is flagged positive (for example, "high risk"). Everyone else is flagged negative.</p>
+        <p>In this playground, every simulated person has a true <strong>risk score</strong> from 0 to 100. The tool tries to model that score by sorting people into 10 risk buckets. Anyone scoring <strong>above</strong> the threshold is flagged positive (for example, "high risk"). Everyone else is flagged negative.</p>
+        <p class="help-note">The true score is imaginary. No real tool can measure it. See the glossary in About for the limits of this model.</p>
         <ul>
           <li><strong>Threshold A</strong> applies to Population A. <strong>Threshold B</strong> applies to Population B.</li>
           <li>Raising the threshold flags fewer people. That lowers the false alarm rate (FPR) but raises the miss rate (FNR). Lowering it does the opposite.</li>
@@ -35,9 +36,9 @@
               <li><em>Equity penalties</em> add, for each parity weight above zero, that weight × the gap between Population A and B on FPR, FNR, PPV, or NPV.</li>
             </ul>
           </li>
-          <li>With the default weights (costs 1, parity 0), the optimizer only minimizes the combined error rates. It ignores fairness between groups. Raising a parity weight pushes it toward cutoffs where that metric matches across groups, even if total errors go up.</li>
+          <li><strong>What the default settings mean:</strong> with every parity weight at 0, the optimizer looks only at overall error. It adds up the FPR and FNR across both groups and ignores how those errors are split between groups. That is one way to define fairness, but it can hide large gaps between groups. Each parity weight above 0 adds a term that targets one specific gap.</li>
           <li><strong>Ties:</strong> if two pairs have the same lowest cost, the first one found wins. That is the lower threshold.</li>
-          <li><strong>Enforce Equal Thresholds</strong> decides whether both groups must share one cutoff. Separate cutoffs can close a gap on one metric, but they mean the groups are judged by different rules.</li>
+          <li><strong>Enforce Equal Thresholds</strong> decides whether both groups must share one cutoff. A shared cutoff means both groups face the same rule. Separate cutoffs can close a gap on one metric, but they mean the groups face different rules. See the glossary in About for how these map to fairness terms.</li>
         </ul>`,
     },
 
@@ -65,7 +66,7 @@
 
     distributions: {
       html: `
-        <p>This chart shows how many people have each risk score, with one curve per population and outcome.</p>
+        <p>This chart shows how many people have each risk score, with one curve per population and outcome. The scores are simulated. Real risk tools like COMPAS only report buckets, and their scores are not a measured quantity.</p>
         <ul>
           <li>Each population has a positive curve (truly positive people) and a negative curve (truly negative people). The legend under the chart shows which color is which.</li>
           <li>The vertical line marks the classification threshold. Anyone to the right of it is flagged positive.</li>
@@ -100,7 +101,27 @@
         <p>The reason is this identity, which holds for each group:</p>
         <p class="help-formula">FPR = (p ÷ (1 − p)) × ((1 − PPV) ÷ PPV) × (1 − FNR)</p>
         <p>Here p is the group's prevalence. If prevalence differs, then equal PPV and equal FNR force FPR to differ. The only exceptions are equal base rates or a perfect classifier.</p>
-        <p>So you have to choose which fairness goal matters most. The parity weights in Optimization are one way to make that trade-off explicit.</p>`,
+        <p>So you have to choose which comparison matters most for your question. The parity weights in Optimization are one way to make that trade-off explicit.</p>`,
+    },
+
+    glossary: {
+      html: `
+        <p><strong>Fairness is not one thing.</strong> People use the word for different ideas. This tool shows two common ones, and it does not decide which one is right:</p>
+        <ul>
+          <li><strong>Equal treatment (equality):</strong> everyone goes through the same process and the same cutoff.</li>
+          <li><strong>Equal outcomes (equity):</strong> groups get comparable results, such as equal error rates or equal meaning of a flag.</li>
+        </ul>
+        <p>The Impossibility Theorem says that when base rates differ, you usually cannot satisfy all the equity metrics at once. Choosing which one to satisfy is a value judgment.</p>
+        <p><strong>Which settings target which metric</strong></p>
+        <ul>
+          <li><strong>Lock Thresholds / Enforce Equal Thresholds:</strong> one shared cutoff for both groups. This is equal treatment. It does not guarantee equal error rates.</li>
+          <li><strong>FPR Parity:</strong> equal false alarm rates. Someone who will not reoffend is equally likely to be flagged in either group.</li>
+          <li><strong>FNR Parity:</strong> equal miss rates. Someone who will reoffend is equally likely to be missed in either group.</li>
+          <li><strong>PPV Parity:</strong> equal precision. A flagged person has the same chance of being truly positive in either group. This is calibration.</li>
+          <li><strong>NPV Parity:</strong> equal negative predictive value. An unflagged person has the same chance of being truly negative in either group.</li>
+          <li><strong>FP Cost / FN Cost:</strong> how much each kind of error counts overall. They do not look at groups separately.</li>
+        </ul>
+        <p class="help-note"><strong>Limits of the model:</strong> the risk scores here are imaginary, generated from normal or empirical shapes. Real tools never observe a true score. They only see the features they were built on and the outcomes that followed, which can themselves reflect unequal policing or records. The numbers show trade-offs between definitions. They do not say which definition is right.</p>`,
     },
   };
 
