@@ -27,18 +27,25 @@
 
     optimize: {
       html: `
-        <p><strong>Optimize Thresholds</strong> searches for the cutoffs that give the lowest cost, using the current prevalences and distributions. It writes the result into Thresholds A and B. It never changes prevalence or distribution settings.</p>
+        <p><strong>Optimize Thresholds</strong> searches for the cutoffs with the lowest cost, using the current prevalences and distributions. It writes the result into Thresholds A and B. It never changes prevalence or distribution settings.</p>
         <ul>
           <li><strong>What it searches:</strong> cutoffs from 0 to 100 in steps of 0.5. With <strong>Enforce Equal Thresholds</strong> on (the default), it tries 201 cutoffs that apply to both groups. With it off, it tries every pair of A and B cutoffs, about 40,000 pairs.</li>
-          <li><strong>Cost</strong> = FP Cost × pooled FPR + FN Cost × pooled FNR + equity penalties.
-            <ul>
-              <li><em>Pooled FPR</em> is the share of all truly negative people, from both groups combined, who get flagged. <em>Pooled FNR</em> is the share of all truly positive people, from both groups, who get missed. Each group counts in proportion to its size.</li>
-              <li><em>Equity penalties</em> add, for each parity weight above zero, that weight × the gap between Population A and B on FPR, FNR, PPV, or NPV.</li>
-            </ul>
-          </li>
-          <li><strong>What the default settings mean:</strong> with every parity weight at 0, the optimizer looks only at overall error. It adds up the FPR and FNR across both groups and ignores how those errors are split between groups. That is one way to define fairness, but it can hide large gaps between groups. Each parity weight above 0 adds a term that targets one specific gap.</li>
+          <li><strong>Cost</strong> = FP Cost × pooled FPR + FN Cost × pooled FNR + equity penalties. <em>Pooled FPR</em> is the share of all truly negative people, from both groups, who get flagged. <em>Pooled FNR</em> is the share of all truly positive people, from both groups, who get missed. Each group counts in proportion to its size.</li>
           <li><strong>Ties:</strong> if two pairs have the same lowest cost, the first one found wins. That is the lower threshold.</li>
-          <li><strong>Enforce Equal Thresholds</strong> decides whether both groups must share one cutoff. A shared cutoff means both groups face the same rule. Separate cutoffs can close a gap on one metric, but they mean the groups face different rules. See the glossary in About for how these map to fairness terms.</li>
+        </ul>
+        <p><strong>Two views of fairness</strong></p>
+        <p>People disagree about what "fair" should mean, and the optimizer can serve either view. Neither view is treated here as correct.</p>
+        <p><strong>1. Equal treatment (equality).</strong> Everyone is judged by the same process and the same cutoff, regardless of group. Fairness means the rules do not change based on who a person is.</p>
+        <ul>
+          <li><strong>Settings:</strong> keep <strong>Enforce Equal Thresholds</strong> on and leave all four parity weights at 0. The optimizer then uses one shared cutoff and minimizes pooled error, without looking at group identity.</li>
+          <li><strong>Strengths:</strong> one rule for everyone, easy to explain and to challenge, and no group-specific cutoffs.</li>
+          <li><strong>Costs:</strong> a shared cutoff can leave the error rates unequal across groups, and pooled error counts larger groups more. The model's distributions and prevalences are inputs, so equal treatment does not by itself produce equal outcomes.</li>
+        </ul>
+        <p><strong>2. Equal outcomes (equity).</strong> Groups should bear comparable burdens of error, so that a gap between them is itself a harm to correct.</p>
+        <ul>
+          <li><strong>Settings:</strong> raise one or more of <strong>FPR Parity</strong> (equal false alarm rates), <strong>FNR Parity</strong> (equal miss rates), <strong>PPV Parity</strong> (equal precision), or <strong>NPV Parity</strong> (equal negative predictive value). Turning off <strong>Enforce Equal Thresholds</strong> lets the groups have different cutoffs, which the optimizer can use to shrink those gaps.</li>
+          <li><strong>Strengths:</strong> it names the gap directly and targets it, so the people in each group are less likely to carry a larger share of the mistakes.</li>
+          <li><strong>Costs:</strong> different cutoffs mean the groups are judged by different rules, which some people object to on their own. The four parity metrics generally cannot all be equal when base rates differ (see the Impossibility Theorem panel), so closing one gap can widen another. The parity weights are a judgment call.</li>
         </ul>`,
     },
 
