@@ -108,10 +108,23 @@ docker-compose up --build
 Or with [uv](https://github.com/astral-sh/uv) (Python 3.11+):
 
 ```bash
-uv run python run.py
+uv run python run.py              # production-style (debug off)
+FLASK_DEBUG=1 uv run python run.py  # auto-reload + debugger for local development
 ```
 
 Then open <http://localhost:5000>.
+
+### Tests and linting
+
+```bash
+uv sync --extra dev
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+CI runs the same checks on every push and pull request.
+
+---
 
 ### API
 
@@ -123,17 +136,29 @@ Then open <http://localhost:5000>.
 
 ### Tech stack
 
-Python, Flask, NumPy and SciPy on the backend; vanilla JavaScript and the Canvas API on the frontend, no framework. Packaged with uv and Docker.
+| Layer | Technologies |
+|---|---|
+| **Backend** | Python ≥ 3.11, Flask ≥ 3.0, NumPy ≥ 1.26, SciPy ≥ 1.11 |
+| **Frontend** | HTML5, Vanilla CSS, Vanilla JavaScript, Canvas API |
+| **Package Manager** | [uv](https://github.com/astral-sh/uv) |
+| **Linting / Formatting** | [Ruff](https://docs.astral.sh/ruff/) |
+| **Containerization** | Docker + Docker Compose |
 
 ```
-app/
-├── math_engine.py          # Rates, predictive values, confusion matrices, optimizer
-├── routes.py               # Flask API
-├── compas_empirical.json   # COMPAS score histograms by race and outcome
-├── templates/index.html
-└── static/                 # CSS, controls, and Canvas visualizations
-scripts/                    # Rebuild the COMPAS data and fit Gaussian approximations
-doc/                        # Design notes and README images
+FairnessMetrics/
+├── app/
+│   ├── math_engine.py
+│   ├── routes.py
+│   ├── compas_empirical.json
+│   ├── templates/index.html
+│   └── static/                 # CSS, controls, and Canvas visualizations
+├── scripts/                    # Rebuild the COMPAS data and fit Gaussian approximations
+├── tests/                      # pytest suite for the math engine and API
+├── doc/                        # Design notes and README images
+├── Dockerfile
+├── docker-compose.yml
+├── pyproject.toml
+└── run.py
 ```
 
 ---
@@ -143,6 +168,25 @@ doc/                        # Design notes and README images
 - Angwin, J., Larson, J., Mattu, S., & Kirchner, L. (2016). [Machine Bias](https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing). *ProPublica*. Methodology: [How We Analyzed the COMPAS Recidivism Algorithm](https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm). Data: [propublica/compas-analysis](https://github.com/propublica/compas-analysis).
 - Chouldechova, A. (2017). Fair prediction with disparate impact: A study of bias in recidivism prediction instruments. *Big Data*, 5(2), 153–163. [arXiv:1610.07524](https://arxiv.org/abs/1610.07524).
 - Kleinberg, J., Mullainathan, S., & Raghavan, M. (2017). Inherent trade-offs in the fair determination of risk scores. *Proceedings of ITCS 2017*. [arXiv:1609.05807](https://arxiv.org/abs/1609.05807).
+
+## Educational Background
+
+The **Impossibility Theorem of Fairness** (independently proven by Chouldechova 2017 and Kleinberg et al. 2016) states that when two groups have different base rates, a classifier cannot simultaneously satisfy:
+
+- **Calibration** (equal PPV across groups), and
+- **Error-rate parity** (equal FPR and FNR across groups)
+
+…unless the classifier is perfect or the base rates are identical.
+
+> 💡 **Try it**: set both populations to identical distributions, then change only the prevalence sliders. Watch the Fairness Metric Comparison panel show growing disparities even though the underlying risk-score model is the same for both groups.
+
+The `scripts/fit_compas.py` utility demonstrates this concretely by fitting Gaussian parameters to the publicly reported FPR/FNR figures from the COMPAS recidivism study (ProPublica, 2016).
+
+To rebuild the empirical COMPAS histograms used by the **Load COMPAS** buttons, clone [propublica/compas-analysis](https://github.com/propublica/compas-analysis) and run:
+
+```bash
+uv run python scripts/calculate_empirical.py path/to/compas-analysis
+```
 
 ## License
 

@@ -5,21 +5,24 @@ and predictive values (PPV, NPV) for normal distributions, enabling visualizatio
 the Impossibility Theorem of Fairness.
 """
 
-import numpy as np
-from scipy import stats
-from scipy.integrate import cumulative_trapezoid
 import json
 import os
 
+import numpy as np
+from scipy import stats
+from scipy.integrate import cumulative_trapezoid
+
 EMPIRICAL_DATA = None
+
 
 def load_empirical_data():
     global EMPIRICAL_DATA
     if EMPIRICAL_DATA is None:
         path = os.path.join(os.path.dirname(__file__), "compas_empirical.json")
-        with open(path, "r") as f:
+        with open(path) as f:
             EMPIRICAL_DATA = json.load(f)
     return EMPIRICAL_DATA
+
 
 def compute_rates(
     mu_pos: float, sigma_pos: float, mu_neg: float, sigma_neg: float, threshold: float
@@ -144,58 +147,58 @@ def generate_distribution_points(
 
 def compute_empirical_rates(hist: dict, threshold: float) -> float:
     """
-    Compute rate (prob > threshold) by calculating the area under the 
+    Compute rate (prob > threshold) by calculating the area under the
     linearly interpolated empirical continuous curve, matching the visualization.
     """
     # 1. Get the exact same x and y points as the visual curve
     curve = generate_empirical_distribution_points(hist)
     x_points = np.array(curve["x"])
     y_points = np.array(curve["y"])
-    
+
     # 2. Normalize so total area in the [0, 100] range is exactly 1.0
     total_area = np.trapezoid(y_points, x_points)
-    
+
     if total_area <= 0:
         return 0.0
-        
+
     y_points_norm = y_points / total_area
-    
+
     # 3. Find area exactly above the threshold
     mask = x_points >= threshold
     if not np.any(mask):
         return 0.0
-        
+
     x_above = x_points[mask]
     y_above = y_points_norm[mask]
-    
+
     # Start integration exactly AT the threshold by interpolating the boundary
     if x_above[0] > threshold:
         y_thresh = np.interp(threshold, x_points, y_points_norm)
         x_above = np.insert(x_above, 0, threshold)
         y_above = np.insert(y_above, 0, y_thresh)
-        
+
     area_above = np.trapezoid(y_above, x_above)
-    
+
     return float(np.clip(area_above, 0.0, 1.0))
 
 
 def generate_empirical_distribution_points(hist: dict) -> dict:
     """Generate smooth x,y points for an empirical histogram."""
-    centers = [(int(k) - 0.5) * 10 for k in hist.keys()]
-    probs = [hist[k] for k in hist.keys()]
-    
+    centers = [(int(k) - 0.5) * 10 for k in hist]
+    probs = [hist[k] for k in hist]
+
     # Sort pairs
-    sorted_pairs = sorted(zip(centers, probs))
+    sorted_pairs = sorted(zip(centers, probs, strict=True))
     centers = [p[0] for p in sorted_pairs]
     probs = [p[1] for p in sorted_pairs]
-    
+
     # Add boundary points to make curve go to 0
     centers = [-5.0] + centers + [105.0]
     probs = [0.0] + probs + [0.0]
-    
+
     x_points = np.linspace(0, 100, 200)
     y_points = np.interp(x_points, centers, probs)
-    
+
     return {"x": x_points.tolist(), "y": y_points.tolist()}
 
 
@@ -224,21 +227,21 @@ def compute_all_metrics(params: dict) -> dict:
     if dist_type in ("compas_general", "compas_violent"):
         data = load_empirical_data()
         subset = "general" if dist_type == "compas_general" else "violent"
-        
+
         hist_a_pos = data[subset]["African-American"]["pos_hist"]
         hist_a_neg = data[subset]["African-American"]["neg_hist"]
-        
+
         hist_b_pos = data[subset]["Caucasian"]["pos_hist"]
         hist_b_neg = data[subset]["Caucasian"]["neg_hist"]
-        
+
         tpr_a = compute_empirical_rates(hist_a_pos, threshold_a)
         fpr_a = compute_empirical_rates(hist_a_neg, threshold_a)
         rates_a = {"tpr": tpr_a, "fpr": fpr_a, "tnr": 1 - fpr_a, "fnr": 1 - tpr_a}
-        
+
         tpr_b = compute_empirical_rates(hist_b_pos, threshold_b)
         fpr_b = compute_empirical_rates(hist_b_neg, threshold_b)
         rates_b = {"tpr": tpr_b, "fpr": fpr_b, "tnr": 1 - fpr_b, "fnr": 1 - tpr_b}
-        
+
         curves_a = {
             "positive": generate_empirical_distribution_points(hist_a_pos),
             "negative": generate_empirical_distribution_points(hist_a_neg),
@@ -265,12 +268,20 @@ def compute_all_metrics(params: dict) -> dict:
             threshold_b,
         )
         curves_a = {
-            "positive": generate_distribution_points(params["pop_a_mu_pos"], params["pop_a_sigma_pos"]),
-            "negative": generate_distribution_points(params["pop_a_mu_neg"], params["pop_a_sigma_neg"]),
+            "positive": generate_distribution_points(
+                params["pop_a_mu_pos"], params["pop_a_sigma_pos"]
+            ),
+            "negative": generate_distribution_points(
+                params["pop_a_mu_neg"], params["pop_a_sigma_neg"]
+            ),
         }
         curves_b = {
-            "positive": generate_distribution_points(params["pop_b_mu_pos"], params["pop_b_sigma_pos"]),
-            "negative": generate_distribution_points(params["pop_b_mu_neg"], params["pop_b_sigma_neg"]),
+            "positive": generate_distribution_points(
+                params["pop_b_mu_pos"], params["pop_b_sigma_pos"]
+            ),
+            "negative": generate_distribution_points(
+                params["pop_b_mu_neg"], params["pop_b_sigma_neg"]
+            ),
         }
 
     pv_a = compute_predictive_values(
@@ -378,7 +389,7 @@ def optimize_thresholds(params: dict) -> dict:
     if dist_type in ("compas_general", "compas_violent"):
         data = load_empirical_data()
         subset = "general" if dist_type == "compas_general" else "violent"
-        
+
         hist_a_pos = data[subset]["African-American"]["pos_hist"]
         hist_a_neg = data[subset]["African-American"]["neg_hist"]
         hist_b_pos = data[subset]["Caucasian"]["pos_hist"]
@@ -406,10 +417,18 @@ def optimize_thresholds(params: dict) -> dict:
 
     else:
         # Gaussian rates
-        fnr_a = stats.norm.cdf(t_a_grid, loc=params["pop_a_mu_pos"], scale=params["pop_a_sigma_pos"])
-        fpr_a = 1 - stats.norm.cdf(t_a_grid, loc=params["pop_a_mu_neg"], scale=params["pop_a_sigma_neg"])
-        fnr_b = stats.norm.cdf(t_b_grid, loc=params["pop_b_mu_pos"], scale=params["pop_b_sigma_pos"])
-        fpr_b = 1 - stats.norm.cdf(t_b_grid, loc=params["pop_b_mu_neg"], scale=params["pop_b_sigma_neg"])
+        fnr_a = stats.norm.cdf(
+            t_a_grid, loc=params["pop_a_mu_pos"], scale=params["pop_a_sigma_pos"]
+        )
+        fpr_a = 1 - stats.norm.cdf(
+            t_a_grid, loc=params["pop_a_mu_neg"], scale=params["pop_a_sigma_neg"]
+        )
+        fnr_b = stats.norm.cdf(
+            t_b_grid, loc=params["pop_b_mu_pos"], scale=params["pop_b_sigma_pos"]
+        )
+        fpr_b = 1 - stats.norm.cdf(
+            t_b_grid, loc=params["pop_b_mu_neg"], scale=params["pop_b_sigma_neg"]
+        )
 
     tpr_a = 1 - fnr_a
     tpr_b = 1 - fnr_b
@@ -419,20 +438,20 @@ def optimize_thresholds(params: dict) -> dict:
     # PPV = (TPR * prev) / (TPR * prev + FPR * (1 - prev))
     num_ppv_a = tpr_a * prev_a
     den_ppv_a = num_ppv_a + fpr_a * (1 - prev_a)
-    ppv_a = np.divide(num_ppv_a, den_ppv_a, out=np.zeros_like(num_ppv_a), where=den_ppv_a!=0)
+    ppv_a = np.divide(num_ppv_a, den_ppv_a, out=np.zeros_like(num_ppv_a), where=den_ppv_a != 0)
 
     num_ppv_b = tpr_b * prev_b
     den_ppv_b = num_ppv_b + fpr_b * (1 - prev_b)
-    ppv_b = np.divide(num_ppv_b, den_ppv_b, out=np.zeros_like(num_ppv_b), where=den_ppv_b!=0)
+    ppv_b = np.divide(num_ppv_b, den_ppv_b, out=np.zeros_like(num_ppv_b), where=den_ppv_b != 0)
 
     # NPV = (TNR * (1-prev)) / (TNR * (1-prev) + FNR * prev)
     num_npv_a = tnr_a * (1 - prev_a)
     den_npv_a = num_npv_a + fnr_a * prev_a
-    npv_a = np.divide(num_npv_a, den_npv_a, out=np.zeros_like(num_npv_a), where=den_npv_a!=0)
+    npv_a = np.divide(num_npv_a, den_npv_a, out=np.zeros_like(num_npv_a), where=den_npv_a != 0)
 
     num_npv_b = tnr_b * (1 - prev_b)
     den_npv_b = num_npv_b + fnr_b * prev_b
-    npv_b = np.divide(num_npv_b, den_npv_b, out=np.zeros_like(num_npv_b), where=den_npv_b!=0)
+    npv_b = np.divide(num_npv_b, den_npv_b, out=np.zeros_like(num_npv_b), where=den_npv_b != 0)
 
     # Calculate overall rates
     n_pos_a = prev_a * 1000
@@ -447,10 +466,10 @@ def optimize_thresholds(params: dict) -> dict:
     norm_error = (fp_weight * overall_fpr) + (fn_weight * overall_fnr)
 
     equity_penalty = (
-        (w_fpr * np.abs(fpr_a - fpr_b)) +
-        (w_fnr * np.abs(fnr_a - fnr_b)) +
-        (w_ppv * np.abs(ppv_a - ppv_b)) +
-        (w_npv * np.abs(npv_a - npv_b))
+        (w_fpr * np.abs(fpr_a - fpr_b))
+        + (w_fnr * np.abs(fnr_a - fnr_b))
+        + (w_ppv * np.abs(ppv_a - ppv_b))
+        + (w_npv * np.abs(npv_a - npv_b))
     )
 
     total_cost = norm_error + equity_penalty

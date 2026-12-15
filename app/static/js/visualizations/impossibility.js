@@ -38,9 +38,9 @@ class ImpossibilityViz {
       },
     ];
 
-    metrics.forEach((metric) => {
+    metrics.forEach((metric, i) => {
       const row = document.createElement("div");
-      row.style.marginBottom = "1.5rem";
+      row.style.marginBottom = i < metrics.length - 1 ? "1.25rem" : "0";
 
       // Header
       const header = document.createElement("div");
