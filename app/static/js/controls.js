@@ -34,8 +34,55 @@ class Controls {
     this.optEqualThresholds = document.getElementById("opt-equal-thresholds");
     this.btnOptimize = document.getElementById("btn-optimize");
 
+    this.initRangeScales();
     this.initListeners();
     this.initThresholdLock();
+  }
+
+  /**
+   * Add a min/max end label and tick marks under every range slider so the
+   * slider's start and end are obvious, then paint the fill for the current value.
+   */
+  initRangeScales() {
+    document.querySelectorAll('input[type="range"]').forEach((input) => {
+      const min = parseFloat(input.min);
+      const max = parseFloat(input.max);
+      const scale = document.createElement("div");
+      scale.className = "range-scale";
+      scale.setAttribute("aria-hidden", "true");
+
+      const ticks = document.createElement("div");
+      ticks.className = "range-ticks";
+      [0, 0.25, 0.5, 0.75, 1].forEach((p) => {
+        const tick = document.createElement("span");
+        tick.className = "range-tick";
+        tick.style.left = `calc(9px + (100% - 18px) * ${p})`;
+        ticks.appendChild(tick);
+      });
+
+      const ends = document.createElement("div");
+      ends.className = "range-ends";
+      const lo = document.createElement("span");
+      lo.textContent = min;
+      const hi = document.createElement("span");
+      hi.textContent = max;
+      ends.append(lo, hi);
+
+      scale.append(ticks, ends);
+      input.insertAdjacentElement("afterend", scale);
+    });
+    this.refreshRangeFills();
+  }
+
+  /** Set --fill on each slider so the track shows how far the thumb has moved. */
+  refreshRangeFills() {
+    document.querySelectorAll('input[type="range"]').forEach((input) => {
+      const min = parseFloat(input.min);
+      const max = parseFloat(input.max);
+      const value = parseFloat(input.value);
+      const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+      input.style.setProperty("--fill", `${Math.min(100, Math.max(0, pct))}%`);
+    });
   }
 
   initListeners() {
@@ -299,6 +346,7 @@ class Controls {
   }
 
   triggerUpdate() {
+    this.refreshRangeFills();
     const params = this.getParams();
     this.onChange(params);
   }
