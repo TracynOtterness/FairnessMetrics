@@ -777,3 +777,68 @@ canvas {
         padding-right: 1rem;
     }
 }
+
+/* Explainer at the top of the page (fairness views and the theorem) */
+.primer {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem 0;
+    line-height: 1.6;
+}
+
+.primer > * {
+    max-width: 90ch;
+}
+
+.primer h2 {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.primer h3 {
+    font-size: 1.05rem;
+    margin: 1.25rem 0 0.5rem;
+}
+
+.primer h4 {
+    font-size: 0.98rem;
+    margin-bottom: 0.4rem;
+}
+
+.primer p,
+.primer ul {
+    margin-bottom: 0.6rem;
+    color: var(--text-primary);
+}
+
+.primer ul {
+    padding-left: 1.25rem;
+}
+
+.primer li {
+    margin-bottom: 0.3rem;
+}
+
+.primer-views {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 1rem;
+    max-width: none;
+}
+
+.primer-views > div {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+}
+
+.primer .tip {
+    color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+    .primer {
+        padding: 1rem 1rem 0;
+    }
+}
