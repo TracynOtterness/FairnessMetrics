@@ -16,7 +16,7 @@
     threshold: {
       html: `
         <p>In this playground, every simulated person has a true <strong>risk score</strong> from 0 to 100. The tool tries to model that score by sorting people into 10 risk buckets. Anyone scoring <strong>above</strong> the threshold is flagged positive (for example, "high risk"). Everyone else is flagged negative.</p>
-        <p class="help-note">The true score is imaginary. No real tool can measure it. See the glossary in About for the limits of this model.</p>
+        <p class="help-note">The true score is imaginary. No real tool can measure it. See the explainer at the top of the page for the limits of this model.</p>
         <ul>
           <li><strong>Threshold A</strong> applies to Population A. <strong>Threshold B</strong> applies to Population B.</li>
           <li>Raising the threshold flags fewer people. That lowers the false alarm rate (FPR) but raises the miss rate (FNR). Lowering it does the opposite.</li>
@@ -33,20 +33,8 @@
           <li><strong>Cost</strong> = FP Cost × pooled FPR + FN Cost × pooled FNR + equity penalties. <em>Pooled FPR</em> is the share of all truly negative people, from both groups, who get flagged. <em>Pooled FNR</em> is the share of all truly positive people, from both groups, who get missed. Each group counts in proportion to its size.</li>
           <li><strong>Ties:</strong> if two pairs have the same lowest cost, the first one found wins. That is the lower threshold.</li>
         </ul>
-        <p><strong>Two views of fairness</strong></p>
-        <p>People disagree about what "fair" should mean, and the optimizer can serve either view. Neither view is treated here as correct.</p>
-        <p><strong>1. Equal treatment (equality).</strong> Everyone is judged by the same process and the same cutoff, regardless of group. Fairness means the rules do not change based on who a person is.</p>
-        <ul>
-          <li><strong>Settings:</strong> keep <strong>Enforce Equal Thresholds</strong> on and leave all four parity weights at 0. The optimizer then uses one shared cutoff and minimizes pooled error, without looking at group identity.</li>
-          <li><strong>Strengths:</strong> one rule for everyone, easy to explain and to challenge, and no group-specific cutoffs.</li>
-          <li><strong>Costs:</strong> a shared cutoff can leave the error rates unequal across groups, and pooled error counts larger groups more. The model's distributions and prevalences are inputs, so equal treatment does not by itself produce equal outcomes.</li>
-        </ul>
-        <p><strong>2. Equal outcomes (equity).</strong> Groups should bear comparable burdens of error, so that a gap between them is itself a harm to correct.</p>
-        <ul>
-          <li><strong>Settings:</strong> raise one or more of <strong>FPR Parity</strong> (equal false alarm rates), <strong>FNR Parity</strong> (equal miss rates), <strong>PPV Parity</strong> (equal precision), or <strong>NPV Parity</strong> (equal negative predictive value). Turning off <strong>Enforce Equal Thresholds</strong> lets the groups have different cutoffs, which the optimizer can use to shrink those gaps.</li>
-          <li><strong>Strengths:</strong> it names the gap directly and targets it, so the people in each group are less likely to carry a larger share of the mistakes.</li>
-          <li><strong>Costs:</strong> different cutoffs mean the groups are judged by different rules, which some people object to on their own. The four parity metrics generally cannot all be equal when base rates differ (see the Impossibility Theorem panel), so closing one gap can widen another. The parity weights are a judgment call.</li>
-        </ul>`,
+        <p><strong>Two views of fairness:</strong> the explainer at the top of the page describes equal treatment and equal outcomes, and which settings set up each one.</p>
+`,
     },
 
     cases: {
@@ -111,25 +99,6 @@
         <p>So you have to choose which comparison matters most for your question. The parity weights in Optimization are one way to make that trade-off explicit.</p>`,
     },
 
-    glossary: {
-      html: `
-        <p><strong>Fairness is not one thing.</strong> People use the word for different ideas. This tool shows two common ones, and it does not decide which one is right:</p>
-        <ul>
-          <li><strong>Equal treatment (equality):</strong> everyone goes through the same process and the same cutoff.</li>
-          <li><strong>Equal outcomes (equity):</strong> groups get comparable results, such as equal error rates or equal meaning of a flag.</li>
-        </ul>
-        <p>The Impossibility Theorem says that when base rates differ, you usually cannot satisfy all the equity metrics at once. Choosing which one to satisfy is a value judgment.</p>
-        <p><strong>Which settings target which metric</strong></p>
-        <ul>
-          <li><strong>Lock Thresholds / Enforce Equal Thresholds:</strong> one shared cutoff for both groups. This is equal treatment. It does not guarantee equal error rates.</li>
-          <li><strong>FPR Parity:</strong> equal false alarm rates. Someone who will not reoffend is equally likely to be flagged in either group.</li>
-          <li><strong>FNR Parity:</strong> equal miss rates. Someone who will reoffend is equally likely to be missed in either group.</li>
-          <li><strong>PPV Parity:</strong> equal precision. A flagged person has the same chance of being truly positive in either group. This is calibration.</li>
-          <li><strong>NPV Parity:</strong> equal negative predictive value. An unflagged person has the same chance of being truly negative in either group.</li>
-          <li><strong>FP Cost / FN Cost:</strong> how much each kind of error counts overall. They do not look at groups separately.</li>
-        </ul>
-        <p class="help-note"><strong>Limits of the model:</strong> the risk scores here are imaginary, generated from normal or empirical shapes. Real tools never observe a true score. They only see the features they were built on and the outcomes that followed, which can themselves reflect unequal policing or records. The numbers show trade-offs between definitions. They do not say which definition is right.</p>`,
-    },
   };
 
   let dialog = null;

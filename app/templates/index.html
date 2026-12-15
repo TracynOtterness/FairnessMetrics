@@ -30,6 +30,71 @@
       </p>
     </header>
 
+    <section id="fairness-views" class="primer" aria-labelledby="primer-title">
+      <h2 id="primer-title">How to read this simulator</h2>
+      <p>
+        Each simulated person has a true <strong>risk score</strong> from 0 to
+        100. This score is imaginary: no real tool can measure it. The tool
+        models it by sorting people into 10 risk buckets, as COMPAS does with
+        its decile scores. A threshold turns the score into a yes or no flag.
+      </p>
+
+      <h3>Two views of fairness</h3>
+      <p>
+        People disagree about what fairness should mean, and this tool does not
+        decide which view is right. Both views below can be set up in the
+        simulator.
+      </p>
+      <div class="primer-views">
+        <div>
+          <h4>Equal treatment (equality)</h4>
+          <p>
+            Everyone goes through the same process and the same cutoff, whatever
+            their group. The rules do not change based on who a person is.
+          </p>
+          <p><strong>Set up:</strong> keep Lock Thresholds and Enforce Equal Thresholds on, and leave every parity slider at 0. Then click Optimize. The optimizer uses one shared cutoff and minimizes pooled error without looking at group identity.</p>
+          <p><strong>Strengths:</strong> one rule for everyone, easy to explain and to challenge, and no group-specific cutoffs.</p>
+          <p><strong>Costs:</strong> a shared cutoff can leave error rates unequal across groups. Pooled error also counts larger groups more.</p>
+        </div>
+        <div>
+          <h4>Equal outcomes (equity)</h4>
+          <p>
+            Groups should bear comparable burdens of error. A gap between
+            groups counts as a harm to correct.
+          </p>
+          <p><strong>Set up:</strong> raise FPR, FNR, PPV, or NPV Parity to target a specific gap. Turn off Enforce Equal Thresholds to allow separate cutoffs, which the optimizer can use to shrink those gaps.</p>
+          <p><strong>Strengths:</strong> it names the gap and targets it directly, so the people in each group are less likely to carry a larger share of the mistakes.</p>
+          <p><strong>Costs:</strong> separate cutoffs mean the groups face different rules, which some people object to. The parity metrics generally cannot all be equal at once (see below), so closing one gap can widen another. The weights are a judgment call.</p>
+        </div>
+      </div>
+
+      <h3>What each parity slider targets</h3>
+      <ul>
+        <li><strong>FPR Parity:</strong> equal false alarm rates. Someone who will not reoffend is equally likely to be flagged in either group.</li>
+        <li><strong>FNR Parity:</strong> equal miss rates. Someone who will reoffend is equally likely to be missed in either group.</li>
+        <li><strong>PPV Parity:</strong> equal precision. A flagged person has the same chance of being truly positive in either group. This is calibration.</li>
+        <li><strong>NPV Parity:</strong> equal negative predictive value. An unflagged person has the same chance of being truly negative in either group.</li>
+      </ul>
+
+      <h3>The Impossibility Theorem</h3>
+      <p>
+        Chouldechova (2017) and Kleinberg, Mullainathan and Raghavan (2016)
+        showed that when two groups have different base rates and the score is
+        not perfect, you cannot make PPV, FPR, and FNR all equal across groups
+        at once. For each group:
+      </p>
+      <p class="help-formula">FPR = (p ÷ (1 − p)) × ((1 − PPV) ÷ PPV) × (1 − FNR)</p>
+      <p>
+        Here p is the group's prevalence. If prevalence differs, then equal PPV
+        and equal FNR force FPR to differ. The exceptions are equal base rates
+        or a perfect score.
+      </p>
+      <p class="tip">
+        Try this: give both populations identical distributions, change only the
+        prevalence sliders, and watch the Fairness Metric Comparison panel.
+      </p>
+    </section>
+
     <main class="main-container">
       <!-- Control Panel -->
       <aside class="control-panel">
@@ -297,21 +362,6 @@
               </div>
             </div>
           </details>
-        </div>
-
-        <div class="control-section info-section">
-          <h2 data-help="glossary">About</h2>
-          <p>
-            This tool visualizes the
-            <strong>Impossibility Theorem of Fairness</strong>
-            (Chouldechova/Kleinberg): when base rates differ between
-            populations, you cannot simultaneously achieve equal PPV and equal
-            FPR/FNR.
-          </p>
-          <p class="tip">
-            💡 Try keeping distributions identical but changing prevalence to
-            see the theorem in action.
-          </p>
         </div>
       </aside>
 
