@@ -21,7 +21,6 @@ class Controls {
       "pop-b-mu-pos",
       "pop-b-sigma-pos",
       "pop-b-mu-neg",
-      "pop-b-mu-neg",
       "pop-b-sigma-neg",
       "opt-fp-weight",
       "opt-fn-weight",
@@ -194,6 +193,14 @@ class Controls {
         if (displayB) displayB.textContent = Number(result.threshold_b).toFixed(1);
       }
       
+      // The optimizer can choose unequal thresholds. Lock Thresholds would
+      // immediately copy A onto B on the next move, undoing that result, so
+      // unlock when the two thresholds differ.
+      const lockCheckbox = document.getElementById("threshold-lock");
+      if (lockCheckbox && result.threshold_a !== result.threshold_b) {
+        lockCheckbox.checked = false;
+      }
+
       this.triggerUpdate();
 
       console.log(`Optimization result: Cost ${result.min_cost}`);
