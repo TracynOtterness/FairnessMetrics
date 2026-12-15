@@ -34,6 +34,42 @@
       <!-- Control Panel -->
       <aside class="control-panel">
         <div class="control-section">
+          <h2>Classification Threshold</h2>
+          <div class="checkbox-group">
+            <input type="checkbox" id="threshold-lock" checked />
+            <label for="threshold-lock">Lock Thresholds</label>
+          </div>
+
+          <div class="slider-group threshold-slider">
+            <label for="threshold-a" class="pop-a-label">
+              Threshold A: <span id="threshold-a-value">50</span>
+            </label>
+            <input
+              type="range"
+              id="threshold-a"
+              min="0"
+              max="100"
+              value="50"
+              step="0.5"
+            />
+          </div>
+
+          <div class="slider-group threshold-slider">
+            <label for="threshold-b" class="pop-b-label">
+              Threshold B: <span id="threshold-b-value">50</span>
+            </label>
+            <input
+              type="range"
+              id="threshold-b"
+              min="0"
+              max="100"
+              value="50"
+              step="0.5"
+            />
+          </div>
+        </div>
+
+        <div class="control-section">
           <h2>Optimization</h2>
           <div class="slider-group">
             <button id="btn-optimize" class="optimize-btn">Optimize Thresholds</button>
@@ -100,42 +136,6 @@
           </div>
           <div class="slider-group">
             <button id="btn-reset-gaussian" class="optimize-btn" style="background-color: #3b3b4f;">Reset to Gaussian (Custom)</button>
-          </div>
-        </div>
-
-        <div class="control-section">
-          <h2>Classification Threshold</h2>
-          <div class="checkbox-group">
-            <input type="checkbox" id="threshold-lock" checked />
-            <label for="threshold-lock">Lock Thresholds</label>
-          </div>
-
-          <div class="slider-group threshold-slider">
-            <label for="threshold-a" class="pop-a-label">
-              Threshold A: <span id="threshold-a-value">50</span>
-            </label>
-            <input
-              type="range"
-              id="threshold-a"
-              min="0"
-              max="100"
-              value="50"
-              step="0.5"
-            />
-          </div>
-
-          <div class="slider-group threshold-slider">
-            <label for="threshold-b" class="pop-b-label">
-              Threshold B: <span id="threshold-b-value">50</span>
-            </label>
-            <input
-              type="range"
-              id="threshold-b"
-              min="0"
-              max="100"
-              value="50"
-              step="0.5"
-            />
           </div>
         </div>
 
